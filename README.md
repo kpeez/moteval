@@ -32,7 +32,12 @@ mise run install     # uv sync (builds the Rust extension) + pre-commit hooks
 mise run check       # ruff format + lint + pyrefly type-check
 mise run test        # pytest
 cargo test           # the Rust tests
+mise run wheel       # build the wheel for this platform and smoke-test it
 ```
+
+`.githooks/check merge` runs every check that a merge needs: the prek hooks, pytest on
+Python 3.10 to 3.14, the Rust format, lint and tests, and the wheel smoke test. Run it in a
+clean checkout. `.githooks/check push` is the fast part.
 
 ## Quick start
 

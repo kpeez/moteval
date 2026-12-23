@@ -15,12 +15,12 @@ MOT evaluation library that matches official TrackEval commit `12c8791b` bit for
 - Preserve `Scores` insertion order as export order. Keep fields starting with `_` as private combiner state.
 - Change Python-facing and CLI error text only on purpose because tests pin surfaced messages.
 
-## Verification and CI gates
+## Verification
 
 - Run `mise run install` first in every fresh clone or worktree. It runs `uv sync --locked` (which builds the release Rust extension) and installs `prek` hooks in the main checkout only.
-- Run `mise run check` to format and autofix Python (`ruff format .`, `ruff check --fix .`, `pyrefly check`). Because `mise run check` mutates files, run `uv run prek run --all-files` to match the non-mutating CI check job (file hygiene, `ruff --exit-non-zero-on-fix`, `ruff-format`, `pyrefly check`).
+- Run `mise run check` to format and autofix Python (`ruff format .`, `ruff check --fix .`, `pyrefly check`). Because `mise run check` mutates files, run `uv run prek run --all-files` for the same checks, where any rewrite is a failure (file hygiene, `ruff --exit-non-zero-on-fix`, `ruff-format`, `pyrefly check`).
 - Run `mise run test` (`uv run pytest`, `real_data` deselected by default) and `mise run test-real` (`uv run pytest -m real_data`, requires benchmark data).
-- When a change touches Rust, also run the CI Rust gates before a PR:
+- When a change touches Rust, also run the Rust checks before a PR:
 
 ```sh
 cargo fmt --all --check
@@ -29,6 +29,7 @@ cargo clippy --all-targets --all-features --locked -- -D warnings
 cargo test --locked
 ```
 
+- Run `repo-checks run merge` on the final head before a merge. No remote service checks a pull request. Without the shared `repo-checks` hook, run `.githooks/check merge` in a clean checkout.
 - Run Rust real-data tests with `MOTEVAL_REAL_TESTDATA=artifacts/rust-port/testdata MOTEVAL_DATA_ROOT=<root> cargo test --locked`.
 - Put host-only settings such as `MOTEVAL_DATA_ROOT` in gitignored `mise.local.toml`.
 

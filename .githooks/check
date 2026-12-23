@@ -1,0 +1,49 @@
+#!/bin/sh
+# The checks for a commit. `repo-checks` runs this in a clean worktree of the commit:
+# `check push` before each push (fast), `check merge` before a merge (everything).
+set -eu
+
+level=${1:-}
+case $level in
+    push | merge) ;;
+    *) echo "usage: .githooks/check push|merge" >&2 && exit 2 ;;
+esac
+cd "$(dirname "$0")/.."
+
+cache=${REPO_CHECKS_CACHE:-$PWD/.cache}
+mkdir -p "$cache"
+export CARGO_TARGET_DIR="$cache/target"
+export CARGO_BUILD_JOBS=4 RUST_TEST_THREADS=4 OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+export CUDA_VISIBLE_DEVICES=""
+# rust-toolchain.toml selects the compiler. mise would override it with its own Rust.
+export MISE_DISABLE_TOOLS=rust
+unset RUSTUP_TOOLCHAIN
+# With these set, the tests also read the real benchmark data.
+unset MOTEVAL_DATA_ROOT MOTEVAL_REAL_TESTDATA
+
+log=$(mktemp)
+trap 'rm -f "$log"' EXIT
+run() {
+    echo "check: $*"
+    "$@" >"$log" 2>&1 || { cat "$log"; echo "check: FAILED: $*"; exit 1; } >&2
+}
+# One environment for each Python. uv builds the Rust extension into this checkout.
+with_python() {
+    export UV_PROJECT_ENVIRONMENT="$cache/venv-$1"
+    run uv run --locked --python "$@"
+}
+
+run rustup toolchain install --no-self-update
+run rustup component add clippy rustfmt
+run cargo fmt --all --check
+with_python 3.14 prek run --all-files
+with_python 3.14 pytest
+run cargo clippy --all-targets --locked -- -D warnings
+run cargo clippy --all-targets --all-features --locked -- -D warnings
+run cargo test --locked
+[ "$level" = merge ] || exit 0
+
+for python in 3.10 3.11 3.12 3.13; do
+    with_python "$python" pytest
+done
+run scripts/build_wheel.sh
