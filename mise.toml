@@ -20,3 +20,7 @@ run = "uv run pytest"
 [tasks.test-real]
 description = "Slow real-data gate: parity + raw-GT loader checks (needs MOTEVAL_DATA_ROOT)"
 run = "uv run pytest -m real_data"
+
+[tasks.wheel]
+description = "Build the release wheel for this platform into dist/ and smoke-test it"
+run = "scripts/build_wheel.sh"
