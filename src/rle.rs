@@ -178,10 +178,10 @@ pub fn to_bbox(rle: &RleMask) -> [f64; 4] {
     }
     let (mut xs, mut ys, mut xe, mut ye) = (w, h, 0u32, 0u32);
     let mut cc = 0u32;
-    for j in 0..m {
+    for (j, &cnt) in rle.cnts.iter().enumerate().take(m) {
         let start = cc;
-        cc = cc.wrapping_add(rle.cnts[j]);
-        if j % 2 == 0 || rle.cnts[j] == 0 {
+        cc = cc.wrapping_add(cnt);
+        if j % 2 == 0 || cnt == 0 {
             continue;
         }
         if h == 0 {
